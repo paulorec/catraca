@@ -319,7 +319,7 @@ As três só leem ou escrevem o que F02 e F03 já entregam:
 - **O evento cancelado já existe no modelo.** O status `cancelled` vem de F02 e os status `refunded` e `cancelled`, de F03. Cada feature trata esses casos desde a W4, com dados de teste; F07 só passa a produzi-los.
 - **Poucos arquivos em comum.** F04 tem rotas próprias; F05 e F06 acrescentam seções independentes na página de gestão. Nenhuma das três precisa de migration. O conflito esperado se limita às linhas de registro dos módulos.
 
-O que só se prova com as três juntas está nos critérios `X-W4`. Por isso a **avaliação que conclui F04, F05 e F06 é feita na main, depois do merge dos três PRs**.
+O que só se prova com as três juntas está nos critérios `X-W4`. Por isso os `X-W4` ficam só no contrato de F06: **F04 e F05 se concluem com a avaliação na própria branch, e a avaliação que conclui F06 é feita na main, depois do merge dos três PRs**.
 
 ### Por que F07 fica por último
 
@@ -364,13 +364,13 @@ O ID diz a aresta: `X-<provê>-<consome>-NN`. Cada critério entra no contrato d
 
 ### Integração da wave paralela
 
-Não correspondem a arestas: provam que F04, F05 e F06, feitas sem depender uma da outra, funcionam juntas. São verificados na main, depois do merge dos três PRs.
+Não correspondem a arestas: provam que F04, F05 e F06, feitas sem depender uma da outra, funcionam juntas. Ficam no contrato de F06 e são verificados na main, depois do merge dos três PRs.
 
 | ID | Critério | Regras | Contrato |
 |---|---|---|---|
-| X-W4-01 | O código recebido em uma compra pela API passa no check-in como o da vitrine: `Entrada liberada` e depois `Ingresso já utilizado` | R10 | F05 |
+| X-W4-01 | O código recebido em uma compra pela API passa no check-in como o da vitrine: `Entrada liberada` e depois `Ingresso já utilizado` | R10 | F06 |
 | X-W4-02 | As compras pela API contam no painel (Pendentes, Confirmados, Vagas disponíveis e Receita) exatamente como as da vitrine | R05, R12 | F06 |
-| X-W4-03 | Depois do check-in na página de gestão, a consulta pela API devolve `checkedIn: true` e `status: "confirmed"` | R10 | F04 |
+| X-W4-03 | Depois do check-in na página de gestão, a consulta pela API devolve `checkedIn: true` e `status: "confirmed"` | R10 | F06 |
 | X-W4-04 | Depois de um check-in liberado, o painel sobe Check-ins em 1 e mantém Confirmados e Receita; tentativas recusadas não mudam nada | R10, R12 | F06 |
 
 ## 7. Rastreabilidade
