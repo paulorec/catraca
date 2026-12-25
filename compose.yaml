@@ -1,0 +1,72 @@
+# Nome fixo: é por ele que `npm run down` encontra tudo que o `up` iniciou.
+# Só em worktrees paralelas, sobrescreva com a env COMPOSE_PROJECT_NAME (ver AGENTS.md).
+name: catraca
+
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+      POSTGRES_DB: catraca
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Via TCP: durante a inicialização o Postgres só responde pelo socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catraca", "-d", "catraca"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  app:
+    build:
+      context: .
+      target: runtime
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://catraca:catraca@db:5432/catraca
+      # Sem valor: repassa a variável do host/.env se existir; senão vale o default de src/config.ts.
+      PARTNER_API_KEY:
+      GATEWAY_MODE:
+      GATEWAY_DELAY_SCALE:
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  # Só para `npm run gates`: banco descartável, em memória, separado do banco do produto.
+  db-test:
+    profiles: [gates]
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+      POSTGRES_DB: catraca_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catraca", "-d", "catraca_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  gates:
+    profiles: [gates]
+    build:
+      context: .
+      target: gates
+    init: true
+    depends_on:
+      db-test:
+        condition: service_healthy
+    environment:
+      TEST_DATABASE_URL: postgres://catraca:catraca@db-test:5432/catraca_test
+
+volumes:
+  db-data:

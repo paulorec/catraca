@@ -1,0 +1,31 @@
+{
+  "name": "catraca",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "up": "docker compose up -d --build --wait",
+    "down": "docker compose --profile gates down --remove-orphans",
+    "gates": "sh scripts/gates.sh",
+    "test:one": "sh scripts/gates.sh",
+    "seed": "docker compose exec -T app node dist/db/seed-cli.js",
+    "logs": "docker compose logs -f app",
+    "container:build": "tsc -p tsconfig.build.json",
+    "container:typecheck": "tsc -p tsconfig.json",
+    "container:test": "vitest run"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "fastify": "5.12.10",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
