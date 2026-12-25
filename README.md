@@ -1,6 +1,6 @@
 # Catraca
 
-Venda de ingressos para eventos pequenos. README provisório: por enquanto o repositório tem só o harness, sem features de produto.
+Venda de ingressos para eventos pequenos. README provisório: por enquanto o repositório tem o harness e a feature de contas e acesso.
 
 ## Como rodar
 
