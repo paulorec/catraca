@@ -6,7 +6,7 @@ import { seed } from './db/seed.js';
 
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
-const app = buildApp({ config, pool, logger: true });
+const app = await buildApp({ config, pool, logger: true });
 app.addHook('onClose', () => pool.end());
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

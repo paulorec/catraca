@@ -1,11 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
 import { createPool } from '../src/db/pool.js';
-import { createTestPool } from './support.js';
+import { createTestApp, createTestPool } from './support.js';
 
 const pool = createTestPool();
-const app = buildApp({ config: loadConfig({}), pool });
+const app = await createTestApp(pool);
 afterAll(async () => {
   await app.close();
   await pool.end();
@@ -20,7 +18,7 @@ describe('servidor', () => {
 
   it('GET /health responde 503 sem banco', async () => {
     const deadPool = createPool('postgres://x:x@127.0.0.1:1/x');
-    const deadApp = buildApp({ config: loadConfig({}), pool: deadPool });
+    const deadApp = await createTestApp(deadPool);
     const response = await deadApp.inject('/health');
     expect(response.statusCode).toBe(503);
     await deadApp.close();
