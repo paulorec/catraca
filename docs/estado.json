@@ -1,3 +1,11 @@
 {
-  "features": []
+  "features": [
+    {"id": "F01", "nome": "Contas e acesso", "status": "pendente", "relatorio": null},
+    {"id": "F02", "nome": "Eventos do organizador", "status": "pendente", "relatorio": null},
+    {"id": "F03", "nome": "Vitrine, compra e gateway", "status": "pendente", "relatorio": null},
+    {"id": "F04", "nome": "API de parceiros", "status": "pendente", "relatorio": null},
+    {"id": "F05", "nome": "Check-in", "status": "pendente", "relatorio": null},
+    {"id": "F06", "nome": "Painel", "status": "pendente", "relatorio": null},
+    {"id": "F07", "nome": "Cancelamento", "status": "pendente", "relatorio": null}
+  ]
 }

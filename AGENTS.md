@@ -103,7 +103,7 @@ Todas têm default de dev; nenhuma é obrigatória e nenhuma chave real é usada
 | Artefato | Caminho |
 |---|---|
 | Enunciado (não editar) | `docs/brief.md` |
-| PRD: features, dependências, waves e critérios (ainda não escrito) | `docs/PRD.md` |
+| PRD: features, dependências, waves e critérios | `docs/PRD.md` |
 | Spec, plano, contrato e relatórios de cada feature | `docs/features/<ID>/` |
 | Estado do projeto | `docs/estado.json` |
 | Como rodar, para pessoas | `README.md` |
