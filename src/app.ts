@@ -5,7 +5,9 @@ import { sessionHook } from './auth/hook.js';
 import type { Config } from './config.js';
 import type { Pool } from './db/pool.js';
 import { authRoutes } from './web/auth-routes.js';
+import { eventPageRoutes } from './web/event-page.js';
 import { homeRoutes } from './web/home.js';
+import { myTicketsRoutes } from './web/my-tickets.js';
 import { organizerArea } from './web/organizer/area.js';
 
 export interface AppDeps {
@@ -35,7 +37,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
   });
 
-  homeRoutes(app);
+  homeRoutes(app, deps);
+  eventPageRoutes(app, deps);
+  myTicketsRoutes(app, deps);
   authRoutes(app, deps);
   await app.register((area) => organizerArea(area, deps), { prefix: '/organizador' });
 
