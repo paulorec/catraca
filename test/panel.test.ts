@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { User } from '../src/auth/users.js';
 import { type EventRecord, updateEvent } from '../src/events/events.js';
 import { loadPanel } from '../src/panel/panel.js';
 import { settleTicket } from '../src/tickets/settle.js';
@@ -9,6 +10,7 @@ import {
   createPublishedEvent,
   createTestApp,
   createTestPool,
+  loginAs,
 } from './support.js';
 
 const pool = createTestPool();
@@ -126,5 +128,65 @@ describe('loadPanel', () => {
 
   it('falha para evento inexistente', async () => {
     await expect(loadPanel(pool, 'evt_inexistente')).rejects.toThrow('evt_inexistente');
+  });
+});
+
+describe('seção Painel', () => {
+  let owner: { user: User; cookie: string };
+  beforeAll(async () => {
+    owner = await loginAs(app, pool, 'organizer');
+  });
+
+  const open = (event: EventRecord, cookie = '') =>
+    app.inject({ url: `/organizador/eventos/${event.id}`, headers: { cookie } });
+
+  /** Pares rótulo e valor da seção, na ordem da página. */
+  async function shown(event: EventRecord): Promise<string[][]> {
+    const { statusCode, body } = await open(event, owner.cookie);
+    expect(statusCode).toBe(200);
+    const section = /<section id="panel">[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
+    expect(section).toContain('<h2>Painel</h2>');
+    return [...section.matchAll(/<dt>(.*?)<\/dt>\s*<dd>(.*?)<\/dd>/g)].map((m) => m.slice(1));
+  }
+
+  it('mostra os seis rótulos, na ordem, com os valores', async () => {
+    expect(await shown(await fullScenario(owner.user.id))).toEqual([
+      ['Confirmados', '3'],
+      ['Pendentes', '2'],
+      ['Check-ins', '1'],
+      ['Vagas disponíveis', '5'],
+      ['Receita', 'R$ 350,00'],
+      ['Estornados', '0'],
+    ]);
+  });
+
+  it('mostra zeros sem vendas e a receita com ponto de milhar', async () => {
+    const organizerId = owner.user.id;
+    const event = await createPublishedEvent(pool, { organizerId, priceCents: 123_456 });
+    expect(await shown(event)).toEqual([
+      ['Confirmados', '0'],
+      ['Pendentes', '0'],
+      ['Check-ins', '0'],
+      ['Vagas disponíveis', '5'],
+      ['Receita', 'R$ 0,00'],
+      ['Estornados', '0'],
+    ]);
+    await settled(event);
+    expect(await shown(event)).toContainEqual(['Receita', 'R$ 1.234,56']);
+  });
+
+  it('outro organizador, participante e visitante não veem nenhum número', async () => {
+    const event = await fullScenario(owner.user.id);
+    const other = await loginAs(app, pool, 'organizer');
+    const participant = await loginAs(app, pool, 'participant');
+    const responses = [
+      await open(event, other.cookie),
+      await open(event, participant.cookie),
+      await open(event),
+    ];
+    expect(responses.map(({ statusCode }) => statusCode)).toEqual([404, 403, 303]);
+    for (const { body } of responses) {
+      expect(body).not.toMatch(/id="panel"|Confirmados|Receita|350,00/);
+    }
   });
 });
