@@ -1,6 +1,6 @@
 /** Horário de Brasília, fixo: não depende do fuso do servidor. */
-const OFFSET = '-03:00';
-const OFFSET_MS = -3 * 60 * 60 * 1000;
+export const OFFSET = '-03:00';
+export const OFFSET_MS = -3 * 60 * 60 * 1000;
 
 /** 123456 vira `R$ 1.234,56`, com espaço comum. */
 export function formatBRL(cents: number): string {
