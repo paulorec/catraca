@@ -131,3 +131,4 @@ newId(prefix: 'usr' | 'evt' | 'tkt'): string  // src/ids.ts: id `evt_…`
 - **Interpretação:** R01 exige data futura "ao editar", então editar qualquer campo de um evento que já começou exige informar nova data futura. Publicar não revalida a data (D10).
 - **Interpretação:** "lotação nunca menor que as vagas ocupadas" permite que seja igual.
 - **Interpretação:** publicado não volta a rascunho, pois o brief só prevê publicar e cancelar.
+- **Interpretação:** editar evento cancelado dá 409 com `Evento cancelado não pode ser alterado`, mesmo que os campos enviados também sejam inválidos. Publicar evento cancelado dá 409 com `Só rascunho pode ser publicado`.
