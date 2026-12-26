@@ -1,6 +1,8 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { CHECK_IN_MESSAGES, checkIn } from '../src/check-in/check-in.js';
+import { withTransaction } from '../src/db/transaction.js';
 import type { EventRecord } from '../src/events/events.js';
+import { lockEvent } from '../src/events/lock.js';
 import { settleTicket } from '../src/tickets/settle.js';
 import { findTicketById, type Ticket } from '../src/tickets/tickets.js';
 import { buyTicket, CARDS, createPublishedEvent, createTestPool, seatCount } from './support.js';
@@ -108,5 +110,40 @@ describe('checkIn (R10)', () => {
         expect(await reload(ticket)).toEqual(before);
       }
     }
+  });
+});
+
+describe('check-ins simultâneos', () => {
+  it('o mesmo código entra uma só vez, em 10 repetições', async () => {
+    const event = await createPublishedEvent(pool, { capacity: 10 });
+    for (let round = 0; round < 10; round++) {
+      const { code } = await settledTicket(event);
+      const results = await Promise.all([1, 2].map(() => checkIn(pool, event.id, code)));
+      expect(results.sort()).toEqual(['already_used', 'granted']);
+    }
+  });
+
+  it('espera o cancelamento em andamento e não libera a entrada', async () => {
+    const event = await createPublishedEvent(pool);
+    const ticket = await settledTicket(event);
+    let late: Promise<string> | undefined;
+    await withTransaction(pool, async (client) => {
+      await lockEvent(client, event.id);
+      late = checkIn(pool, event.id, ticket.code);
+      await vi.waitFor(async () => {
+        const { rowCount } = await pool.query(
+          `SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        expect(rowCount).toBe(1);
+      });
+      await client.query(`UPDATE tickets SET status = 'refunded' WHERE id = $1`, [ticket.id]);
+      await client.query(
+        `UPDATE events SET status = 'cancelled', occupied_seats = 0 WHERE id = $1`,
+        [event.id],
+      );
+    });
+    expect(await late).toBe('event_cancelled');
+    expect((await reload(ticket))?.checkedInAt).toBeNull();
   });
 });
