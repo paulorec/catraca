@@ -1,12 +1,14 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { createPool } from '../src/db/pool.js';
 import { createEvent } from '../src/events/events.js';
+import { findTicketById, listParticipantTickets } from '../src/tickets/tickets.js';
 import {
   buyTicket,
   CARDS,
   createPublishedEvent,
   createTestApp,
   createTestPool,
+  loginAs,
   seatCount,
 } from './support.js';
 
@@ -104,4 +106,106 @@ describe('GET /events', () => {
     expect(ids).not.toContain(cancelled.id);
     expect(ids).not.toContain(draft.id);
   });
+});
+
+describe('POST /events/{eventId}/purchases', () => {
+  it('responde 202 pendente, só com os campos do contrato, e ignora campos extras', async () => {
+    const event = await createPublishedEvent(pool);
+    const response = await post(
+      event.id,
+      JSON.stringify({ ...JSON.parse(VALID_BODY), participantId: 'usr_x', status: 'confirmed' }),
+      { ...KEY, 'content-type': 'application/json; charset=utf-8' },
+    );
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({
+      ticketId: expect.stringMatching(/^tkt_/),
+      code: expect.stringMatching(/^[2-9A-HJKMNP-Y]{8}$/),
+      status: 'pending',
+    });
+    expect(await seatCount(pool, event.id)).toEqual({ capacity: 5, occupied: 1, tickets: 1 });
+  });
+
+  it('não vincula a compra à conta com o mesmo e-mail, nem à sessão do cookie', async () => {
+    const event = await createPublishedEvent(pool);
+    const { user, cookie } = await loginAs(app, pool, 'participant');
+    const response = await post(
+      event.id,
+      JSON.stringify({ buyerEmail: user.email, cardNumber: CARDS.approved }),
+      { ...KEY, ...JSON_TYPE, cookie },
+    );
+    expect(response.statusCode).toBe(202);
+    const ticket = await findTicketById(pool, response.json().ticketId);
+    expect(ticket).toMatchObject({ participantId: null, buyerEmail: user.email });
+    expect(await listParticipantTickets(pool, user.id)).toEqual([]);
+  });
+
+  it.each([
+    ['objeto vazio', '{}'],
+    ['sem cartão', '{"buyerEmail":"a@example.com"}'],
+    ['sem e-mail', '{"cardNumber":"4000000000000001"}'],
+    ['e-mail mal formado', '{"buyerEmail":"sem-arroba","cardNumber":"4000000000000001"}'],
+    ['cartão curto', '{"buyerEmail":"a@example.com","cardNumber":"123"}'],
+    ['cartão numérico', '{"buyerEmail":"a@example.com","cardNumber":4000000000000001}'],
+    ['e-mail em lista', '{"buyerEmail":["a@example.com"],"cardNumber":"4000000000000001"}'],
+    ['null', 'null'],
+    ['lista', '[]'],
+    ['texto', '"a"'],
+    ['JSON quebrado', '{quebrado'],
+    ['vazio', ''],
+  ])('corpo inválido (%s): 422 sem criar ingresso', async (_name, payload) => {
+    const event = await createPublishedEvent(pool);
+    const response = await post(event.id, payload);
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toEqual({ error: 'invalid_request' });
+    expect(await seatCount(pool, event.id)).toEqual({ capacity: 5, occupied: 0, tickets: 0 });
+  });
+
+  it('corpo ausente ou que não é JSON: 422', async () => {
+    const event = await createPublishedEvent(pool);
+    const url = `/api/partner/events/${event.id}/purchases`;
+    const form = `buyerEmail=a%40example.com&cardNumber=${CARDS.approved}`;
+    for (const response of [
+      await app.inject({ method: 'POST', url, headers: KEY }),
+      await post(event.id, form, { ...KEY, 'content-type': 'application/x-www-form-urlencoded' }),
+      await post(event.id, VALID_BODY, { ...KEY, 'content-type': 'text/plain' }),
+      await post(event.id, VALID_BODY, KEY),
+    ]) {
+      expect(response.statusCode).toBe(422);
+      expect(response.json()).toEqual({ error: 'invalid_request' });
+    }
+    expect((await seatCount(pool, event.id)).tickets).toBe(0);
+  });
+
+  it('verifica corpo, evento e vaga, nesta ordem', async () => {
+    const soldOut = await createPublishedEvent(pool, { capacity: 1 });
+    await buyTicket(pool, soldOut.id);
+    const cancelled = await createPublishedEvent(pool, { capacity: 1 });
+    await buyTicket(pool, cancelled.id);
+    await cancel(cancelled.id);
+    const draft = await createEvent(pool, soldOut.organizerId, soldOut);
+
+    const invalid = '{"buyerEmail":"a@example.com","cardNumber":"123"}';
+    for (const id of ['evt_inexistente', soldOut.id, cancelled.id, draft.id]) {
+      expect((await post(id, invalid)).statusCode).toBe(422);
+    }
+    for (const id of ['evt_inexistente', '%00', cancelled.id, draft.id]) {
+      const response = await post(id);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({ error: 'event_not_available' });
+    }
+    const response = await post(soldOut.id);
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ error: 'sold_out' });
+  });
+
+  it.each([1, 2, 3])(
+    'rodada %i: 30 requisições simultâneas em 5 vagas dão 5 vendas e 25 sold_out',
+    async () => {
+      const event = await createPublishedEvent(pool, { capacity: 5 });
+      const responses = await Promise.all(Array.from({ length: 30 }, () => post(event.id)));
+      const count = (status: number) => responses.filter((r) => r.statusCode === status).length;
+      expect([count(202), count(409)]).toEqual([5, 25]);
+      expect(await seatCount(pool, event.id)).toEqual({ capacity: 5, occupied: 5, tickets: 5 });
+    },
+  );
 });

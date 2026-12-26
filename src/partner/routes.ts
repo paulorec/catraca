@@ -2,8 +2,24 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyError, FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.js';
 import { listEventsOnSale, toOffsetIso } from '../events/catalog.js';
+import { purchaseTicket } from '../tickets/purchase.js';
+import { field } from '../web/forms.js';
+
+const PURCHASE_ERROR_STATUS = {
+  invalid_request: 422,
+  event_not_available: 404,
+  sold_out: 409,
+} as const;
 
 const sha256 = (value: string): Buffer => createHash('sha256').update(value).digest();
+
+/** Confere só a forma do corpo; o conteúdo dos campos é validado por `purchaseTicket`. */
+function readPurchase(body: unknown): { buyerEmail: string; cardNumber: string } | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { buyerEmail, cardNumber } = body as Record<string, unknown>;
+  if (typeof buyerEmail !== 'string' || typeof cardNumber !== 'string') return null;
+  return { buyerEmail, cardNumber };
+}
 
 /**
  * Escopo `/api/partner`, no contrato fixo do brief. A chave é conferida no onRequest, antes da
@@ -48,5 +64,20 @@ export async function partnerApi(
       priceCents,
       availableSeats,
     }));
+  });
+
+  scope.post('/events/:eventId/purchases', async (request, reply) => {
+    const purchase = readPurchase(request.body);
+    const result = purchase
+      ? await purchaseTicket(
+          { pool, gatewayDelayScale: config.gatewayDelayScale },
+          { ...purchase, eventId: field(request.params, 'eventId'), participantId: null },
+        )
+      : ({ ok: false, reason: 'invalid_request' } as const);
+    if (!result.ok) {
+      return reply.code(PURCHASE_ERROR_STATUS[result.reason]).send({ error: result.reason });
+    }
+    const { id, code, status } = result.ticket;
+    return reply.code(202).send({ ticketId: id, code, status });
   });
 }
