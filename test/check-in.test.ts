@@ -5,10 +5,23 @@ import type { EventRecord } from '../src/events/events.js';
 import { lockEvent } from '../src/events/lock.js';
 import { settleTicket } from '../src/tickets/settle.js';
 import { findTicketById, type Ticket } from '../src/tickets/tickets.js';
-import { buyTicket, CARDS, createPublishedEvent, createTestPool, seatCount } from './support.js';
+import {
+  buyTicket,
+  CARDS,
+  createPublishedEvent,
+  createTestApp,
+  createTestPool,
+  loginAs,
+  seatCount,
+  submitForm,
+} from './support.js';
 
 const pool = createTestPool();
-afterAll(() => pool.end());
+const app = await createTestApp(pool);
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+});
 
 const reload = (ticket: Ticket) => findTicketById(pool, ticket.id);
 
@@ -145,5 +158,78 @@ describe('check-ins simultâneos', () => {
     });
     expect(await late).toBe('event_cancelled');
     expect((await reload(ticket))?.checkedInAt).toBeNull();
+  });
+});
+
+describe('página de gestão', () => {
+  const urlOf = (event: EventRecord) => `/organizador/eventos/${event.id}`;
+  const get = (url: string, cookie = '') => app.inject({ url, headers: { cookie } });
+  const send = (event: EventRecord, fields: Record<string, string>, cookie = '') =>
+    submitForm(app, `${urlOf(event)}/check-in`, fields, cookie);
+  const messageIn = (body: string) =>
+    /<p id="check-in-result" role="status">([^<]*)<\/p>/.exec(body)?.[1];
+
+  async function ownedEvent(): Promise<{ event: EventRecord; cookie: string }> {
+    const { user, cookie } = await loginAs(app, pool, 'organizer');
+    return { event: await createPublishedEvent(pool, { organizerId: user.id }), cookie };
+  }
+
+  it('mostra o campo em qualquer status do evento, sem mensagem antes do envio', async () => {
+    const { event, cookie } = await ownedEvent();
+    for (const status of ['draft', 'published', 'cancelled']) {
+      await pool.query('UPDATE events SET status = $2 WHERE id = $1', [event.id, status]);
+      const { body } = await get(urlOf(event), cookie);
+      expect(body).toContain('<h2>Check-in</h2>');
+      expect(body).toContain(`action="${urlOf(event)}/check-in"`);
+      expect(body).toMatch(/Código do ingresso <input name="code"/);
+      expect(body).toContain('<button>Validar</button>');
+      expect(body).not.toContain('check-in-result');
+    }
+  });
+
+  it('exibe cada uma das cinco mensagens, com 200', async () => {
+    const { event, cookie } = await ownedEvent();
+    const [ticket, pending] = [await settledTicket(event), await buyTicket(pool, event.id)];
+    const expectMessage = async (fields: Record<string, string>, message: string) => {
+      const response = await send(event, fields, cookie);
+      expect(response.statusCode).toBe(200);
+      expect(messageIn(response.body)).toBe(message);
+      expect(response.body).toContain('name="code"');
+    };
+    const invalid: Record<string, string>[] = [{}, { code: '' }, { code: 'ZZZZZZZZ' }, { code: '\0' }];
+    for (const fields of invalid) {
+      await expectMessage(fields, 'Ingresso inválido para este evento');
+    }
+    await expectMessage({ code: pending.code }, 'Ingresso não confirmado');
+    await expectMessage({ code: ticket.code }, 'Entrada liberada');
+    await expectMessage({ code: ticket.code }, 'Ingresso já utilizado');
+    await cancelEvent(event);
+    await expectMessage({ code: ticket.code }, 'Evento cancelado');
+  });
+
+  it('não devolve à página o código digitado', async () => {
+    const { event, cookie } = await ownedEvent();
+    const { body } = await send(event, { code: '"><script>alert(1)</script>' }, cookie);
+    expect(messageIn(body)).toBe('Ingresso inválido para este evento');
+    expect(body).not.toContain('alert(1)');
+  });
+
+  it('só o dono faz check-in: os demais não veem o campo nem alteram o ingresso', async () => {
+    const { event, cookie } = await ownedEvent();
+    const ticket = await settledTicket(event);
+    const others: [string, number][] = [
+      [(await loginAs(app, pool, 'organizer')).cookie, 404],
+      [(await loginAs(app, pool, 'participant')).cookie, 403],
+      ['', 303],
+    ];
+    for (const [otherCookie, statusCode] of others) {
+      expect((await get(urlOf(event), otherCookie)).body).not.toContain('name="code"');
+      const response = await send(event, { code: ticket.code }, otherCookie);
+      expect(response.statusCode).toBe(statusCode);
+      expect(response.body).not.toContain('check-in-result');
+      expect(response.body).not.toContain(ticket.code);
+    }
+    expect(await reload(ticket)).toEqual(ticket);
+    expect(messageIn((await send(event, { code: ticket.code }, cookie)).body)).toBe('Entrada liberada');
   });
 });
