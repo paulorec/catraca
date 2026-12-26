@@ -5,7 +5,16 @@ import { hashPassword } from '../src/auth/password.js';
 import type { User } from '../src/auth/users.js';
 import { loadConfig } from '../src/config.js';
 import { createPool, type Pool } from '../src/db/pool.js';
+import {
+  createEvent,
+  type EventInput,
+  type EventRecord,
+  findOwnedEvent,
+  publishEvent,
+} from '../src/events/events.js';
 import { newId } from '../src/ids.js';
+import { purchaseTicket } from '../src/tickets/purchase.js';
+import type { Ticket } from '../src/tickets/tickets.js';
 
 export const TEST_PASSWORD = 'senha-teste-123';
 
@@ -66,4 +75,62 @@ export async function loginAs(
   const user = await createUser(pool, role);
   const response = await submitForm(app, '/entrar', { email: user.email, password: TEST_PASSWORD });
   return { user, cookie: sessionCookie(response) };
+}
+
+/** Evento já publicado, de um organizador novo se `organizerId` não vier. */
+export async function createPublishedEvent(
+  pool: Pool,
+  { organizerId, ...input }: Partial<EventInput> & { organizerId?: string } = {},
+): Promise<EventRecord> {
+  const owner = organizerId ?? (await createUser(pool, 'organizer')).id;
+  const { id } = await createEvent(pool, owner, {
+    name: 'Jazz',
+    startsAt: new Date(Math.floor(Date.now() / 60_000) * 60_000 + 30 * 864e5),
+    venue: 'Bar do Teste',
+    capacity: 5,
+    priceCents: 5000,
+    ...input,
+  });
+  await publishEvent(pool, owner, id);
+  const event = await findOwnedEvent(pool, owner, id);
+  if (!event) throw new Error('Evento recém-criado não encontrado');
+  return event;
+}
+
+export const CARDS = {
+  approved: '4000000000000001',
+  declined: '4000000000000002',
+  slowApproved: '4000000000000003',
+  slowDeclined: '4000000000000004',
+} as const;
+
+/** Compra pelo serviço, como parceiro; falha se a compra for recusada. */
+export async function buyTicket(
+  pool: Pool,
+  eventId: string,
+  cardNumber: string = CARDS.approved,
+  participantId: string | null = null,
+): Promise<Ticket> {
+  const result = await purchaseTicket(
+    { pool, gatewayDelayScale: 1 },
+    { eventId, buyerEmail: uniqueEmail(), cardNumber, participantId },
+  );
+  if (!result.ok) throw new Error(`Compra recusada: ${result.reason}`);
+  return result.ticket;
+}
+
+/** Contador do evento ao lado dos ingressos que o justificam: precisam ser sempre iguais. */
+export async function seatCount(
+  pool: Pool,
+  eventId: string,
+): Promise<{ capacity: number; occupied: number; tickets: number }> {
+  const { rows } = await pool.query<{ capacity: number; occupied: number; tickets: number }>(
+    `SELECT e.capacity, e.occupied_seats AS occupied,
+            (SELECT count(*)::int FROM tickets t
+              WHERE t.event_id = e.id AND t.status IN ('pending', 'confirmed')) AS tickets
+       FROM events e WHERE e.id = $1`,
+    [eventId],
+  );
+  if (!rows[0]) throw new Error(`Evento ${eventId} não encontrado`);
+  return rows[0];
 }
