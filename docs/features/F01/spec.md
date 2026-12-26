@@ -135,4 +135,4 @@ Do harness: `buildApp`, `Config`, `html`, `layout`, o runner de migrations, `has
 ## Interpretações do brief
 
 - **Interpretação:** "sai" significa encerrar a sessão no servidor, não só apagar o cookie.
-- **Interpretação:** o brief não limita nome e senha. Nome tem de 1 a 100 caracteres, sem contar espaços nas pontas; senha, de 8 caracteres a 72 bytes (D05).
+- **Interpretação:** o brief não limita nome e senha. Nome tem de 1 a 100 caracteres, sem contar espaços nas pontas; senha, de 8 caracteres a 72 bytes (D05). Nome acima do limite: 422, com `O nome é longo demais`.

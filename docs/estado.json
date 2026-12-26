@@ -1,6 +1,6 @@
 {
   "features": [
-    {"id": "F01", "nome": "Contas e acesso", "status": "especificada", "relatorio": null},
+    {"id": "F01", "nome": "Contas e acesso", "status": "concluida", "relatorio": "docs/features/F01/relatorios/001.md"},
     {"id": "F02", "nome": "Eventos do organizador", "status": "especificada", "relatorio": null},
     {"id": "F03", "nome": "Vitrine, compra e gateway", "status": "especificada", "relatorio": null},
     {"id": "F04", "nome": "API de parceiros", "status": "especificada", "relatorio": null},

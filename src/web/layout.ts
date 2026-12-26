@@ -1,6 +1,14 @@
+import type { User } from '../auth/users.js';
 import { html, type Html } from './html.js';
 
-export function layout(title: string, content: Html): string {
+function navigation(user: User | null): Html {
+  if (!user) return html`<a href="/entrar">Entrar</a> <a href="/cadastro">Criar conta</a>`;
+  return html`${user.role === 'organizer' && html`<a href="/organizador">Área do organizador</a>`}
+      <span>${user.name}</span>
+      <form method="post" action="/sair"><button>Sair</button></form>`;
+}
+
+export function layout(title: string, content: Html, user: User | null): string {
   return html`<!doctype html>
 <html lang="pt-BR">
   <head>
@@ -9,6 +17,10 @@ export function layout(title: string, content: Html): string {
     <title>${title} · Catraca</title>
   </head>
   <body>
+    <nav>
+      <a href="/">Catraca</a>
+      ${navigation(user)}
+    </nav>
     <main>${content}</main>
   </body>
 </html>

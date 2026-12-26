@@ -40,7 +40,7 @@ Node 22 LTS, TypeScript, Fastify, HTML renderizado no servidor (sem SPA), Postgr
 | `src/app.ts` | `buildApp()`: monta o Fastify e registra as rotas |
 | `src/config.ts` | Variáveis de ambiente, defaults e validação |
 | `src/db/` | Pool, migrations e seed |
-| `src/auth/` | Hash e verificação de senha |
+| `src/auth/` | Senha, usuários, sessões e guardas de acesso |
 | `src/web/` | Páginas, layout e a tag `html` |
 | `migrations/` | SQL versionado |
 | `test/` | Testes Vitest |
