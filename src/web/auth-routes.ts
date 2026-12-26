@@ -5,19 +5,13 @@ import { SESSION_COOKIE } from '../auth/hook.js';
 import { MAX_PASSWORD_BYTES } from '../auth/password.js';
 import { createSession, deleteSession, SESSION_DAYS } from '../auth/sessions.js';
 import { authenticate, createParticipant, type User } from '../auth/users.js';
+import { field } from './forms.js';
 import { html, type Html } from './html.js';
 import { sendPage } from './page.js';
 
 const MAX_NAME_LENGTH = 100;
 const MIN_PASSWORD_LENGTH = 8;
 const COOKIE_OPTIONS = { path: '/', httpOnly: true, sameSite: 'lax' } as const;
-
-/** Texto de um campo do formulário ou da query; ausente ou repetido conta como vazio. */
-function field(source: unknown, name: string): string {
-  const value = (source as Record<string, unknown> | null | undefined)?.[name];
-  // O Postgres não aceita o caractere nulo em texto.
-  return typeof value === 'string' ? value.replaceAll('\0', '') : '';
-}
 
 /**
  * Só aceita caminho do próprio site. Espaços e controles também ficam de fora:
