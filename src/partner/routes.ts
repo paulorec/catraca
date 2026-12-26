@@ -3,6 +3,7 @@ import type { FastifyError, FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.js';
 import { listEventsOnSale, toOffsetIso } from '../events/catalog.js';
 import { purchaseTicket } from '../tickets/purchase.js';
+import { findTicketById } from '../tickets/tickets.js';
 import { field } from '../web/forms.js';
 
 const PURCHASE_ERROR_STATUS = {
@@ -79,5 +80,13 @@ export async function partnerApi(
     }
     const { id, code, status } = result.ticket;
     return reply.code(202).send({ ticketId: id, code, status });
+  });
+
+  // De qualquer canal de venda.
+  scope.get('/tickets/:ticketId', async (request, reply) => {
+    const ticket = await findTicketById(pool, field(request.params, 'ticketId'));
+    if (!ticket) return reply.code(404).send({ error: 'ticket_not_found' });
+    const { id, code, eventId, status, checkedInAt } = ticket;
+    return { ticketId: id, code, eventId, status, checkedIn: checkedInAt !== null };
   });
 }

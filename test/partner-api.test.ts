@@ -10,6 +10,7 @@ import {
   createTestPool,
   loginAs,
   seatCount,
+  submitForm,
 } from './support.js';
 
 const pool = createTestPool();
@@ -208,4 +209,55 @@ describe('POST /events/{eventId}/purchases', () => {
       expect(await seatCount(pool, event.id)).toEqual({ capacity: 5, occupied: 5, tickets: 5 });
     },
   );
+});
+
+describe('GET /tickets/{ticketId}', () => {
+  it('devolve o ingresso dos dois canais, só com os campos do contrato', async () => {
+    const event = await createPublishedEvent(pool);
+    const { user, cookie } = await loginAs(app, pool, 'participant');
+    await submitForm(app, `/eventos/${event.id}`, { cardNumber: CARDS.approved }, cookie);
+    const [fromStorefront] = await listParticipantTickets(pool, user.id);
+    const fromApi = (await post(event.id)).json();
+    for (const [ticketId, code] of [
+      [fromStorefront?.id, fromStorefront?.code],
+      [fromApi.ticketId, fromApi.code],
+    ]) {
+      const response = await get(`/tickets/${ticketId}`);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        ticketId,
+        code,
+        eventId: event.id,
+        status: 'pending',
+        checkedIn: false,
+      });
+    }
+  });
+
+  it.each(['pending', 'confirmed', 'declined', 'cancelled', 'refunded'])(
+    'status %s sai sem tradução',
+    async (status) => {
+      const { id } = await buyTicket(pool, (await createPublishedEvent(pool)).id);
+      await pool.query('UPDATE tickets SET status = $2 WHERE id = $1', [id, status]);
+      expect((await get(`/tickets/${id}`)).json()).toMatchObject({ status, checkedIn: false });
+    },
+  );
+
+  it('checkedIn acompanha checked_in_at, sem mudar o status', async () => {
+    const { id } = await buyTicket(pool, (await createPublishedEvent(pool)).id);
+    await pool.query(
+      `UPDATE tickets SET status = 'confirmed', checked_in_at = now() WHERE id = $1`,
+      [id],
+    );
+    expect((await get(`/tickets/${id}`)).json()).toMatchObject({
+      status: 'confirmed',
+      checkedIn: true,
+    });
+  });
+
+  it.each(['tkt_inexistente', '%00'])('%s: 404 ticket_not_found', async (id) => {
+    const response = await get(`/tickets/${id}`);
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'ticket_not_found' });
+  });
 });
