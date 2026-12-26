@@ -41,7 +41,9 @@ Node 22 LTS, TypeScript, Fastify, HTML renderizado no servidor (sem SPA), Postgr
 | `src/config.ts` | Variáveis de ambiente, defaults e validação |
 | `src/db/` | Pool, migrations e seed |
 | `src/auth/` | Senha, usuários, sessões e guardas de acesso |
-| `src/events/` | Eventos: serviço e validação do formulário |
+| `src/events/` | Eventos: serviço, validação do formulário, catálogo à venda e bloqueio (`lock.ts`) |
+| `src/tickets/` | Ingressos: compra, consultas e aplicação da resposta do gateway |
+| `src/gateway/` | Gateway simulado e o worker que aplica as respostas vencidas |
 | `src/format.ts` | Leitura e exibição de preço e data |
 | `src/web/` | Páginas, layout e a tag `html` |
 | `src/web/organizer/` | Área do organizador e página de gestão; cada feature acrescenta a própria seção em `sections.ts` |
