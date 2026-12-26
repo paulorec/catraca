@@ -25,10 +25,10 @@ describe('servidor', () => {
     await deadPool.end();
   });
 
-  it('GET / devolve a página inicial em HTML', async () => {
+  it('GET / devolve a vitrine em HTML', async () => {
     const response = await app.inject('/');
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('text/html');
-    expect(response.body).toContain('<h1>Catraca</h1>');
+    expect(response.body).toContain('<h1>Eventos</h1>');
   });
 });
