@@ -5,6 +5,7 @@ import { listOwnedEvents } from '../../events/events.js';
 import { formatDateTime } from '../../format.js';
 import { html } from '../html.js';
 import { sendPage } from '../page.js';
+import { cancelRoutes } from './cancel-routes.js';
 import { checkInRoutes } from './check-in-routes.js';
 import { eventRoutes } from './event-routes.js';
 import { EVENT_STATUS_LABELS } from './event-status.js';
@@ -37,4 +38,5 @@ export async function organizerArea(area: FastifyInstance, deps: AppDeps): Promi
 
   eventRoutes(area, deps);
   checkInRoutes(area, deps);
+  cancelRoutes(area, deps);
 }

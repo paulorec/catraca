@@ -1,6 +1,7 @@
 import type { Pool } from '../../db/pool.js';
 import type { EventRecord } from '../../events/events.js';
 import type { Html } from '../html.js';
+import { cancelSection } from './cancel-section.js';
 import { checkInSection } from './check-in-section.js';
 import { panelSection } from './panel-section.js';
 
@@ -15,4 +16,5 @@ export interface ManagementSection {
 export const managementSections: readonly ManagementSection[] = [
   panelSection,
   checkInSection,
+  cancelSection,
 ];
