@@ -44,11 +44,16 @@ Node 22 LTS, TypeScript, Fastify, HTML renderizado no servidor (sem SPA), Postgr
 | `src/events/` | Eventos: serviço, validação do formulário, catálogo à venda, bloqueio (`lock.ts`) e cancelamento (`cancel.ts`) |
 | `src/tickets/` | Ingressos: compra, consultas e aplicação da resposta do gateway |
 | `src/gateway/` | Gateway simulado e o worker que aplica as respostas vencidas |
+| `src/partner/` | API de parceiros (`/api/partner`): chave, rotas e erros do contrato fixo |
+| `src/check-in/` | Check-in: as cinco respostas de R10 |
+| `src/panel/` | Consulta dos números do painel |
+| `src/ids.ts` | Geração dos IDs com prefixo |
 | `src/format.ts` | Leitura e exibição de preço e data |
 | `src/web/` | Páginas, layout e a tag `html` |
 | `src/web/organizer/` | Área do organizador e página de gestão; cada feature acrescenta a própria seção em `sections.ts` |
 | `migrations/` | SQL versionado |
 | `test/` | Testes Vitest |
+| `scripts/` | `gates.sh`, usado por `npm run gates` e `npm run test:one` |
 
 ### Variáveis de ambiente
 
