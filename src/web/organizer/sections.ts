@@ -1,6 +1,7 @@
 import type { Pool } from '../../db/pool.js';
 import type { EventRecord } from '../../events/events.js';
 import type { Html } from '../html.js';
+import { checkInSection } from './check-in-section.js';
 
 /** Seção da página de gestão. Vive em módulo próprio, que não importa `management-page.ts`. */
 export interface ManagementSection {
@@ -10,4 +11,6 @@ export interface ManagementSection {
 }
 
 /** Exibidas na ordem da lista. Uma linha por seção, nesta ordem: panel, check-in, cancel. */
-export const managementSections: readonly ManagementSection[] = [];
+export const managementSections: readonly ManagementSection[] = [
+  checkInSection,
+];
