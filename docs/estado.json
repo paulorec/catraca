@@ -6,6 +6,6 @@
     {"id": "F04", "nome": "API de parceiros", "status": "concluida", "relatorio": "docs/features/F04/relatorios/001.md"},
     {"id": "F05", "nome": "Check-in", "status": "concluida", "relatorio": "docs/features/F05/relatorios/001.md"},
     {"id": "F06", "nome": "Painel", "status": "concluida", "relatorio": "docs/features/F06/relatorios/002.md"},
-    {"id": "F07", "nome": "Cancelamento", "status": "em_avaliacao", "relatorio": null}
+    {"id": "F07", "nome": "Cancelamento", "status": "concluida", "relatorio": "docs/features/F07/relatorios/001.md"}
   ]
 }
