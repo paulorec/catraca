@@ -5,7 +5,7 @@
     {"id": "F03", "nome": "Vitrine, compra e gateway", "status": "concluida", "relatorio": "docs/features/F03/relatorios/002.md"},
     {"id": "F04", "nome": "API de parceiros", "status": "especificada", "relatorio": null},
     {"id": "F05", "nome": "Check-in", "status": "especificada", "relatorio": null},
-    {"id": "F06", "nome": "Painel", "status": "em_avaliacao", "relatorio": null},
+    {"id": "F06", "nome": "Painel", "status": "em_avaliacao", "relatorio": "docs/features/F06/relatorios/001.md"},
     {"id": "F07", "nome": "Cancelamento", "status": "especificada", "relatorio": null}
   ]
 }
