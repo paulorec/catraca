@@ -3,7 +3,7 @@
     {"id": "F01", "nome": "Contas e acesso", "status": "concluida", "relatorio": "docs/features/F01/relatorios/001.md"},
     {"id": "F02", "nome": "Eventos do organizador", "status": "concluida", "relatorio": "docs/features/F02/relatorios/001.md"},
     {"id": "F03", "nome": "Vitrine, compra e gateway", "status": "concluida", "relatorio": "docs/features/F03/relatorios/002.md"},
-    {"id": "F04", "nome": "API de parceiros", "status": "especificada", "relatorio": null},
+    {"id": "F04", "nome": "API de parceiros", "status": "concluida", "relatorio": "docs/features/F04/relatorios/001.md"},
     {"id": "F05", "nome": "Check-in", "status": "especificada", "relatorio": null},
     {"id": "F06", "nome": "Painel", "status": "especificada", "relatorio": null},
     {"id": "F07", "nome": "Cancelamento", "status": "especificada", "relatorio": null}
